@@ -5,7 +5,7 @@ const PORT = process.env.PORT || 3000;
 
 // Basic API endpoint
 app.get('/', (req, res) => {
-    res.send('Welcome to our Docker CI/CD Project!');
+    res.send('Welcome to our Docker CI/CD Project - Automated CI/CD Test!');
 });
 
 // Health-check endpoint
