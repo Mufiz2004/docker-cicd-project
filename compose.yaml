@@ -1,6 +1,6 @@
 services:
   app:
-    image: ghcr.io/mufiz2004/docker-cicd-project:latest
+    image: ghcr.io/mufiz2004/docker-cicd-project:${IMAGE_TAG:-latest}
     container_name: docker-cicd-container
     ports:
       - "4000:4000"
