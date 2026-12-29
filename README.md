@@ -1,144 +1,70 @@
-# Docker CI/CD Project
+# Docker CI/CD Pipeline with GitHub Actions, GHCR & Azure
 
-A containerized Node.js application with an automated CI/CD pipeline using GitHub Actions and GitHub Container Registry (GHCR), deployed on an Ubuntu virtual machine hosted on Microsoft Azure.
-
-## Table of Contents
-
-- [Project Overview](#project-overview)
-- [Project Objectives](#project-objectives)
-- [Technology Stack](#technology-stack)
-- [Project Architecture](#project-architecture)
-- [Repository Structure](#repository-structure)
-- [Application Features](#application-features)
-- [Prerequisites](#prerequisites)
-- [Local Installation and Setup](#local-installation-and-setup)
-- [Docker Configuration](#docker-configuration)
-- [GitHub Actions CI/CD Pipeline](#github-actions-cicd-pipeline)
-- [GitHub Container Registry](#github-container-registry)
-- [Deployment on Azure Ubuntu VM](#deployment-on-azure-ubuntu-vm)
-- [Application Verification](#application-verification)
-- [Troubleshooting](#troubleshooting)
-- [Future Improvements](#future-improvements)
+A practical DevOps project demonstrating automated testing, Docker image building, publishing, deployment, health checks, and automatic rollback using GitHub Actions, GitHub Container Registry (GHCR), Docker Compose, and Microsoft Azure.
 
 ## Project Overview
 
-This project demonstrates how to containerize a Node.js application using Docker and automate Docker image building and publishing through GitHub Actions.
+This project implements an end-to-end Docker-based CI/CD pipeline for a Node.js and Express application.
 
 Whenever code is pushed to the `main` branch, GitHub Actions automatically:
 
 1. Checks out the source code.
-2. Authenticates with GitHub Container Registry.
-3. Builds the Docker image.
-4. Publishes the image to GHCR.
+2. Sets up Node.js and installs dependencies.
+3. Runs automated application tests.
+4. Builds a Docker image.
+5. Publishes the image to GitHub Container Registry.
+6. Connects securely to an Azure Linux VM through SSH.
+7. Deploys the new image using Docker Compose.
+8. Checks application health.
+9. Automatically rolls back to the previous successful version if deployment fails.
 
-The published Docker image is then pulled onto an Azure Ubuntu virtual machine and deployed using Docker Compose.
+The objective is to understand how application delivery can be automated reliably using commonly used DevOps tools.
 
-## Project Objectives
-
-- Develop a Node.js application using Express.js.
-- Manage application dependencies using NPM.
-- Create a Dockerfile to containerize the application.
-- Use Docker Compose to manage the application container.
-- Store source code in GitHub.
-- Automate Docker image building and publishing using GitHub Actions.
-- Store Docker images in GitHub Container Registry.
-- Deploy the containerized application on an Azure Ubuntu VM.
-- Verify application availability through a web browser and health-check endpoint.
-
-## Technology Stack
+## Technologies Used
 
 | Technology | Purpose |
 |---|---|
-| Node.js 24 | JavaScript runtime |
-| Express.js | Web application framework |
+| Ubuntu 26.04.1 LTS | Azure deployment server |
+| Node.js 24 | Application runtime and CI environment |
+| Express.js | Backend application |
 | NPM | Dependency management |
-| Git | Version control |
-| GitHub | Source code hosting |
+| Node.js Test Runner | Automated testing |
+| Supertest | HTTP endpoint testing |
 | Docker Engine | Containerization |
-| Docker Compose | Container management |
+| Docker Compose | Container deployment |
+| Git & GitHub | Version control and source repository |
 | GitHub Actions | CI/CD automation |
 | GitHub Container Registry | Docker image storage |
-| Microsoft Azure | Cloud infrastructure |
-| Ubuntu | Server operating system |
+| Microsoft Azure VM | Cloud hosting |
+| SSH | Secure remote deployment |
 
 ## Project Architecture
 
-The project follows this workflow:
+The following diagram represents the automated deployment process.
 
-```text
-              Developer
-                  |
-                  v
-           GitHub Repository
-                  |
-             Push to main
-                  |
-                  v
-          GitHub Actions
-                  |
-          Checkout Source
-                  |
-                  v
-          Build Docker Image
-                  |
-                  v
-       GitHub Container Registry
-                  |
-            Publish Image
-                  |
-                  v
-          Azure Ubuntu VM
-                  |
-             Docker Pull
-                  |
-                  v
-            Docker Compose
-                  |
-                  v
-          Running Container
-                  |
-                  v
-           Node.js Application
-                  |
-                  v
-          Browser - Port 4000
+```mermaid
+flowchart TD
+    A[Developer pushes code to main]
+    B[GitHub Actions starts]
+    C[Checkout source code]
+    D[Setup Node.js and install dependencies]
+    E[Run automated tests]
+    F[Build Docker image]
+    G[Push SHA and latest tags to GHCR]
+    H[Connect to Azure VM using SSH]
+    I[Pull new Docker image]
+    J[Deploy using Docker Compose]
+    K[Application health check]
+    L{Application healthy?}
+    M[Save successful deployment SHA]
+    N[Automatic rollback]
+    O[Restore previous successful version]
+
+    A --> B --> C --> D --> E --> F --> G
+    G --> H --> I --> J --> K --> L
+    L -->|Yes| M
+    L -->|No| N --> O
 ```
-
-### Architecture Explanation
-
-**1. Developer**
-
-The developer writes application code and pushes changes to the GitHub repository.
-
-**2. GitHub Repository**
-
-GitHub stores the application source code, Docker configurations and GitHub Actions workflow.
-
-**3. GitHub Actions**
-
-A workflow automatically starts whenever code is pushed to the `main` branch.
-
-**4. Docker Image Build**
-
-GitHub Actions builds the Docker image using the project's Dockerfile.
-
-**5. GitHub Container Registry**
-
-The generated Docker image is published to GHCR.
-
-**6. Azure Ubuntu VM**
-
-The Azure virtual machine pulls the published Docker image.
-
-**7. Docker Compose**
-
-Docker Compose starts and manages the application container.
-
-**8. Running Application**
-
-The Node.js application becomes accessible through the Azure VM's public IP address on port 4000.
-
-> Note: The current pipeline automates image building and publishing. Pulling the image and deploying it on the Azure VM are separate manual operations.
 
 ## Repository Structure
 
@@ -149,54 +75,32 @@ docker-cicd-project/
 │   └── workflows/
 │       └── docker-publish.yml
 │
-├── index.js
-├── package.json
-├── package-lock.json
+├── screenshots/
 │
 ├── Dockerfile
 ├── .dockerignore
-├── compose.yaml
 ├── .gitignore
-│
+├── compose.yaml
+├── index.js
+├── server.js
+├── app.test.js
+├── package.json
+├── package-lock.json
 └── README.md
 ```
 
-### Important Files
+## Application Details
 
-| File | Description |
+The application is built using Node.js and Express.
+
+### Available endpoints
+
+| Endpoint | Description |
 |---|---|
-| `index.js` | Main Node.js application |
-| `package.json` | Project information and dependencies |
-| `package-lock.json` | Dependency version lockfile |
-| `Dockerfile` | Instructions for building the Docker image |
-| `.dockerignore` | Excludes unnecessary files from the Docker build context |
-| `compose.yaml` | Defines the application container |
-| `docker-publish.yml` | GitHub Actions CI/CD workflow |
-| `README.md` | Project documentation |
+| `/` | Returns the application welcome message |
+| `/health` | Returns application health status in JSON format |
 
-## Application Features
-
-The application uses Express.js and provides two endpoints.
-
-### Home Endpoint
-
-```http
-GET /
-```
-
-Response:
-
-```text
-Welcome to our Docker CI/CD Project - Automated CI/CD Test!
-```
-
-### Health Check Endpoint
-
-```http
-GET /health
-```
-
-Response:
+Example health-check response:
 
 ```json
 {
@@ -205,82 +109,9 @@ Response:
 }
 ```
 
-The health endpoint can be used to verify that the application is responding correctly.
+The application listens on port `3000` by default. During container deployment, the `PORT` environment variable is configured to use port `4000`.
 
-## Prerequisites
-
-The following tools are required:
-
-- Ubuntu Linux environment
-- Node.js and NPM
-- Git
-- Docker Engine
-- Docker Compose
-- GitHub account
-- Microsoft Azure account
-- GitHub Container Registry access
-
-## Local Installation and Setup
-
-### Step 1: Update Ubuntu
-
-```bash
-sudo apt update
-sudo apt upgrade -y
-```
-
-### Step 2: Verify Node.js and NPM
-
-```bash
-node --version
-npm --version
-```
-
-### Step 3: Verify Git
-
-```bash
-git --version
-```
-
-### Step 4: Clone the repository
-
-```bash
-git clone https://github.com/Mufiz2004/docker-cicd-project.git
-```
-
-### Step 5: Enter the project directory
-
-```bash
-cd docker-cicd-project
-```
-
-### Step 6: Install dependencies
-
-```bash
-npm install
-```
-
-### Step 7: Start the application locally
-
-```bash
-npm start
-```
-
-The application listens on port 3000 by default when no `PORT` environment variable is provided.
-
-Test the application:
-
-```bash
-curl http://localhost:3000/
-```
-
-Test the health endpoint:
-
-```bash
-curl http://localhost:3000/health
-```
-
-## Docker Configuration
+## Docker Implementation
 
 ### Dockerfile
 
@@ -293,92 +124,34 @@ WORKDIR /app
 
 COPY package*.json ./
 
-RUN npm install
+RUN npm ci --omit=dev
 
-COPY . .
+COPY --chown=node:node . .
 
-EXPOSE 3000
+USER node
+
+EXPOSE 4000
 
 CMD ["npm", "start"]
 ```
 
-### Dockerfile Explanation
+### Important Docker practices implemented
 
-| Instruction | Purpose |
-|---|---|
-| `FROM node:24-alpine` | Uses Node.js 24 Alpine base image |
-| `WORKDIR /app` | Sets the working directory |
-| `COPY package*.json ./` | Copies dependency manifests |
-| `RUN npm install` | Installs application dependencies |
-| `COPY . .` | Copies application source code |
-| `EXPOSE 3000` | Documents the default container port |
-| `CMD ["npm", "start"]` | Starts the application |
+- Uses the lightweight Node.js Alpine image.
+- Uses `npm ci` for consistent dependency installation.
+- Excludes development dependencies from the production image.
+- Uses a non-root `node` user to run the application.
+- Uses Docker layer caching through dependency-first copying.
+- Uses `.dockerignore` to exclude unnecessary files from the build context.
 
-### .dockerignore
+### Docker Compose
 
-```text
-node_modules/
-.git/
-.gitignore
-npm-debug.log
-```
-
-This prevents unnecessary files from being included in the Docker build context.
-
-### Build the Docker Image
-
-```bash
-sudo docker build -t docker-cicd-project .
-```
-
-### View Docker Images
-
-```bash
-sudo docker images
-```
-
-### Run the Docker Container Locally
-
-```bash
-sudo docker run -d \
-  --name docker-cicd-container \
-  -p 4000:4000 \
-  -e PORT=4000 \
-  docker-cicd-project
-```
-
-### Check Running Containers
-
-```bash
-sudo docker ps
-```
-
-### View Container Logs
-
-```bash
-sudo docker logs docker-cicd-container
-```
-
-### Stop the Container
-
-```bash
-sudo docker stop docker-cicd-container
-```
-
-### Remove the Container
-
-```bash
-sudo docker rm docker-cicd-container
-```
-
-## Docker Compose Configuration
-
-The project uses `compose.yaml`:
+The project uses Docker Compose to manage the application container.
 
 ```yaml
 services:
   app:
-    image: ghcr.io/mufiz2004/docker-cicd-project:latest
+    image: ghcr.io/mufiz2004/docker-cicd-project:${IMAGE_TAG:-latest}
     container_name: docker-cicd-container
     ports:
       - "4000:4000"
@@ -387,443 +160,304 @@ services:
     restart: unless-stopped
 ```
 
-### Configuration Explanation
+The `IMAGE_TAG` variable allows deployment of a specific image version. If no tag is provided, Compose uses `latest`.
 
-- `services`: Defines the application service.
-- `app`: Application service name.
-- `image`: Docker image hosted on GHCR.
-- `container_name`: Defines the container name.
-- `ports`: Maps host port 4000 to container port 4000.
-- `environment`: Sets the application port to 4000.
-- `restart`: Automatically restarts the container unless explicitly stopped.
+## Automated Application Testing
 
-### Validate Compose Configuration
+The project uses Node.js's built-in test runner and Supertest.
 
-```bash
-sudo docker compose config
-```
+Two automated tests are implemented:
 
-### Start the Application
+1. Root endpoint test — verifies the welcome message and HTTP 200 response.
+2. Health endpoint test — verifies the health status and expected JSON response.
+
+Run the tests locally:
 
 ```bash
-sudo docker compose up -d
+npm ci
+npm test
 ```
 
-### View Running Services
-
-```bash
-sudo docker compose ps
-```
-
-### View Logs
-
-```bash
-sudo docker compose logs -f
-```
-
-### Stop the Application
-
-```bash
-sudo docker compose down
-```
+The CI pipeline must pass these tests before building and publishing the Docker image.
 
 ## GitHub Actions CI/CD Pipeline
 
-The project uses GitHub Actions to automate Docker image building and publishing.
-
-Workflow location:
+Workflow file:
 
 ```text
 .github/workflows/docker-publish.yml
 ```
 
-### Workflow Configuration
+The pipeline is triggered by pushes to the `main` branch.
 
-```yaml
-name: Docker CI/CD Pipeline
+### Job 1: Build and Push
 
-on:
-  push:
-    branches:
-      - main
+The first job performs the following operations:
 
-jobs:
-  build-and-push:
-    runs-on: ubuntu-latest
+1. Checks out the GitHub repository.
+2. Sets up Node.js 24.
+3. Installs dependencies using `npm ci`.
+4. Runs automated tests using `npm test`.
+5. Authenticates with GitHub Container Registry.
+6. Builds the Docker image.
+7. Pushes the image to GHCR.
 
-    permissions:
-      contents: read
-      packages: write
+### Docker image tagging
 
-    steps:
-      - name: Checkout source code
-        uses: actions/checkout@v4
-
-      - name: Login to GitHub Container Registry
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build and push Docker image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          tags: ghcr.io/mufiz2004/docker-cicd-project:latest
-```
-
-### Workflow Explanation
-
-**Trigger**
-
-```yaml
-on:
-  push:
-    branches:
-      - main
-```
-
-The pipeline automatically starts when changes are pushed to the `main` branch.
-
-**Runner**
-
-```yaml
-runs-on: ubuntu-latest
-```
-
-GitHub provides an Ubuntu runner to execute the workflow.
-
-**Permissions**
-
-```yaml
-permissions:
-  contents: read
-  packages: write
-```
-
-These permissions allow the workflow to read repository contents and publish packages.
-
-**Checkout**
-
-```yaml
-uses: actions/checkout@v4
-```
-
-Downloads the repository source code into the GitHub Actions runner.
-
-**Registry Authentication**
-
-```yaml
-uses: docker/login-action@v3
-```
-
-Authenticates with GHCR using the automatically provided `GITHUB_TOKEN`.
-
-**Build and Push**
-
-```yaml
-uses: docker/build-push-action@v6
-```
-
-Builds the Docker image and publishes it to GHCR.
-
-### Push Changes to GitHub
-
-```bash
-git add .
-git commit -m "Update Docker CI/CD project"
-git push origin main
-```
-
-After pushing, navigate to the repository's Actions tab to monitor the pipeline.
-
-## GitHub Container Registry
-
-The project publishes its Docker image to GitHub Container Registry.
-
-Image:
+The pipeline publishes two image tags:
 
 ```text
+ghcr.io/mufiz2004/docker-cicd-project:<COMMIT_SHA>
+
 ghcr.io/mufiz2004/docker-cicd-project:latest
 ```
 
-### Pull the Docker Image
+The commit SHA tag provides an identifiable image version for each deployment. The `latest` tag provides a convenient reference to the most recently published image.
 
-```bash
-sudo docker pull ghcr.io/mufiz2004/docker-cicd-project:latest
-```
+### Job 2: Deploy to Azure
 
-### Verify the Image
+The deployment job runs only after the build-and-push job succeeds.
 
-```bash
-sudo docker images
-```
+It performs the following operations:
 
-### Registry Information
+1. Establishes an SSH connection to the Azure VM.
+2. Authenticates with GHCR using a read-only registry token.
+3. Pulls the Docker image associated with the current commit SHA.
+4. Deploys the image using Docker Compose.
+5. Waits for the application to become healthy.
+6. Saves the successful deployment SHA.
 
-- Registry: GitHub Container Registry
-- Registry URL: `ghcr.io`
-- Image owner: `mufiz2004`
-- Image name: `docker-cicd-project`
-- Image tag: `latest`
+The workflow also uses GitHub Actions concurrency control to prevent simultaneous production deployments.
 
-If the package is private, authenticate before pulling:
+## GitHub Container Registry
 
-```bash
-echo "$GHCR_TOKEN" | sudo docker login ghcr.io \
-  -u YOUR_GITHUB_USERNAME --password-stdin
-```
+GitHub Container Registry stores the Docker images generated by the pipeline.
 
-Use a suitable GitHub Personal Access Token with package read access. Never commit tokens to the repository.
-
-## Deployment on Azure Ubuntu VM
-
-The application is deployed on a Microsoft Azure Ubuntu virtual machine.
-
-### Step 1: Connect to the Azure VM
-
-Connect using SSH:
-
-```bash
-ssh ubuntu@YOUR_VM_PUBLIC_IP
-```
-
-### Step 2: Verify Docker
-
-```bash
-sudo docker --version
-sudo docker compose version
-```
-
-### Step 3: Navigate to the project directory
-
-```bash
-cd ~/docker-cicd-project
-```
-
-### Step 4: Pull the Latest Image
-
-```bash
-sudo docker pull ghcr.io/mufiz2004/docker-cicd-project:latest
-```
-
-### Step 5: Validate Docker Compose
-
-```bash
-sudo docker compose config
-```
-
-### Step 6: Start the Application
-
-```bash
-sudo docker compose up -d
-```
-
-### Step 7: Verify Container Status
-
-```bash
-sudo docker ps
-```
-
-Expected container name:
+Repository image:
 
 ```text
-docker-cicd-container
+ghcr.io/mufiz2004/docker-cicd-project
 ```
 
-### Step 8: Check Application Logs
+Two credentials serve different purposes:
 
-```bash
-sudo docker logs docker-cicd-container
-```
+- `GITHUB_TOKEN`: Used by GitHub Actions to publish images.
+- `GHCR_READ_TOKEN`: Used by the Azure VM to pull images.
 
-### Step 9: Configure Azure Network Security Group
+The Azure VM does not need access to the application's source repository to deploy a published Docker image.
 
-Allow inbound traffic for the application.
+## Azure Deployment
 
-| Setting | Value |
-|---|---|
-| Source | Your IP address (recommended) |
-| Source port | `*` |
-| Destination | Any |
-| Destination port | `4000` |
-| Protocol | TCP |
-| Action | Allow |
-| Priority | Appropriate unused priority |
-| Name | Allow-Application-Port-4000 |
+The application is deployed on a Microsoft Azure Virtual Machine running Ubuntu 26.04.1 LTS.
 
-For a public demonstration, access can be opened more broadly if necessary, but restricting the source IP is safer.
+Deployment details:
 
-### Step 10: Open the Application
+- Cloud provider: Microsoft Azure
+- Operating system: Ubuntu 26.04.1 LTS
+- Container runtime: Docker Engine
+- Deployment method: Docker Compose
+- Container name: `docker-cicd-container`
+- Application port: `4000`
+
+### Application URLs
+
+Replace the placeholder with the current public IP of the Azure VM.
 
 ```text
-http://YOUR_VM_PUBLIC_IP:4000
-```
+Application:
+http://YOUR_AZURE_VM_PUBLIC_IP:4000/
 
 Health check:
+http://YOUR_AZURE_VM_PUBLIC_IP:4000/health
+```
+
+The Azure Network Security Group must permit inbound traffic on port `4000` from the intended client IP addresses.
+
+## GitHub Repository Secrets
+
+The following repository secrets are configured for secure deployment:
+
+| Secret | Purpose |
+|---|---|
+| `AZURE_HOST` | Azure VM public IP address |
+| `AZURE_USERNAME` | SSH username |
+| `AZURE_SSH_KEY` | Private SSH deployment key |
+| `GHCR_READ_TOKEN` | Token used to pull private GHCR images |
+
+Sensitive credentials are stored in GitHub repository secrets rather than hardcoded in the workflow.
+
+## Health Checks and Automatic Rollback
+
+One of the most important features of this project is its automatic rollback mechanism.
+
+After deploying a new Docker image, the deployment script checks:
 
 ```text
-http://YOUR_VM_PUBLIC_IP:4000/health
+http://localhost:4000/health
 ```
 
-## Application Verification
+The script retries the health check up to 20 times, with a 3-second delay between attempts.
 
-### Verify the Home Page
+### Successful deployment
 
-```bash
-curl http://localhost:4000/
-```
+If the health check succeeds:
 
-### Verify the Health Endpoint
+1. The deployment is considered successful.
+2. The new image's commit SHA is saved in `.last-deployed-tag`.
+3. The deployment job finishes successfully.
 
-```bash
-curl http://localhost:4000/health
-```
+### Failed deployment
 
-Expected response:
+If the health check fails:
 
-```json
-{
-  "status": "OK",
-  "message": "Application is healthy"
-}
-```
+1. The deployment script detects the failure.
+2. It retrieves the previously successful commit SHA.
+3. It pulls the previous Docker image.
+4. It recreates the application container using that image.
+5. It checks whether the restored application is healthy.
+6. The GitHub Actions deployment job reports failure for the unsuccessful deployment.
 
-### Verify Docker Compose
+The previous successful deployment SHA is preserved unless the new deployment passes its health check.
 
-```bash
-sudo docker compose ps
-```
+This helps prevent an unsuccessful release from replacing the last known healthy version.
 
-### Verify Container Logs
+## Rollback Testing and Verification
 
-```bash
-sudo docker compose logs app
-```
+The automatic rollback mechanism was practically tested during this project.
 
-## Troubleshooting
-
-The following commands help diagnose common issues.
-
-### 1. Application Not Accessible in Browser
-
-Check:
-
-```bash
-sudo docker ps
-sudo docker logs docker-cicd-container
-```
-
-Verify that the Azure Network Security Group allows inbound TCP traffic on port 4000.
-
-### 2. Container Not Running
-
-Check:
-
-```bash
-sudo docker ps -a
-sudo docker logs docker-cicd-container
-```
-
-Restart:
-
-```bash
-sudo docker compose up -d
-```
-
-### 3. Docker Image Pull Failure
-
-Check GHCR authentication:
-
-```bash
-sudo docker login ghcr.io
-```
-
-Retry:
-
-```bash
-sudo docker pull ghcr.io/mufiz2004/docker-cicd-project:latest
-```
-
-For private packages, ensure the account has permission to read the package.
-
-### 4. Docker Compose Configuration Errors
-
-Validate:
-
-```bash
-sudo docker compose config
-```
-
-Check the YAML indentation and configuration.
-
-### 5. Port Already in Use
-
-Check:
-
-```bash
-sudo ss -lntp | grep :4000
-```
-
-Identify the process using the port before making changes.
-
-### 6. Application Returns Connection Refused
-
-Check:
-
-```bash
-sudo docker logs docker-cicd-container
-```
-
-Verify that the application is listening on `0.0.0.0` and that the Compose environment sets `PORT=4000`.
-
-### 7. GitHub Actions Pipeline Failure
-
-Navigate to:
+The test involved temporarily changing the deployment health-check endpoint to an invalid endpoint:
 
 ```text
-GitHub Repository → Actions → Docker CI/CD Pipeline
+/rollback-test
 ```
 
-Inspect the failed job and its step logs.
+The resulting deployment failed its health check, triggering the rollback mechanism.
 
-Check repository permissions, workflow configuration and package publishing permissions.
+The rollback successfully restored the previous application version.
 
-### 8. Updated Image Not Visible After Deployment
+The restored application returned HTTP 200 from:
 
-Pull the latest image and recreate the container:
+```text
+http://localhost:4000/health
+```
+
+After completing the test:
+
+- The correct `/health` endpoint was restored.
+- The workflow changes were committed and pushed.
+- The final GitHub Actions pipeline completed successfully.
+- The final restoration commit was:
+
+```text
+22ad153 restore deployment health check after rollback test
+```
+
+This verified that the pipeline can detect an unhealthy deployment and restore the previously successful version.
+
+## Useful Commands
+
+### Application and testing
 
 ```bash
-sudo docker compose pull
-sudo docker compose up -d
+npm ci
+npm test
+npm start
 ```
 
-## Future Improvements
+### Docker commands
 
-Possible improvements to this project include:
+```bash
+docker build -t docker-cicd-project .
 
-- Automated deployment to Azure VM after successful image publishing.
-- Docker image version tagging instead of relying only on `latest`.
-- Automated application testing in the CI pipeline.
-- Docker container health checks.
-- HTTPS configuration using Nginx and SSL certificates.
-- Monitoring and logging integration.
-- Infrastructure provisioning using Terraform.
+docker images
 
-## Project Repository
+docker ps
 
-GitHub: https://github.com/Mufiz2004/docker-cicd-project
+docker logs docker-cicd-container
 
-Docker Image:
+docker stop docker-cicd-container
 
-`ghcr.io/mufiz2004/docker-cicd-project:latest`
+docker rm docker-cicd-container
+```
+
+### Docker Compose commands
+
+```bash
+docker compose config
+
+docker compose up -d
+
+docker compose ps
+
+docker compose logs -f
+
+docker compose down
+```
+
+### Deploy a specific image version
+
+```bash
+IMAGE_TAG=YOUR_COMMIT_SHA docker compose up -d --force-recreate
+```
+
+### Verify application health on Azure
+
+```bash
+curl -i http://localhost:4000/health
+```
+
+### Inspect the running container
+
+```bash
+docker inspect docker-cicd-container
+```
+
+## Screenshots
+
+The `screenshots/` directory contains evidence of the project implementation, including:
+
+- Dockerfile configuration.
+- Docker and CI/CD environment versions.
+- Container execution.
+- Application running locally.
+- Application running through a browser.
+- Azure server verification.
+- Deployment commands.
+- GitHub Actions workflow execution.
+
+These screenshots document the implementation and verification stages of the project.
+
+## Learning Outcomes
+
+Through this project, I gained practical experience with:
+
+- Building and testing a Node.js application.
+- Managing application dependencies using NPM.
+- Creating production-oriented Docker images.
+- Running containers as non-root users.
+- Managing containers with Docker Compose.
+- Using Git and GitHub for version control.
+- Building automated CI/CD pipelines with GitHub Actions.
+- Publishing versioned Docker images to GHCR.
+- Configuring secure SSH-based deployments.
+- Deploying applications on Microsoft Azure.
+- Implementing automated application health checks.
+- Understanding deployment failures and rollback strategies.
+- Verifying successful and unsuccessful deployment scenarios.
+
+## Final Project Status
+
+**Project:** Docker CI/CD Pipeline with GitHub Actions, GHCR and Azure
+
+**Status:** Implementation completed and rollback tested.
+
+The final restoration commit was pushed to the `main` branch, and the GitHub Actions build-and-push and deploy-to-Azure jobs completed successfully.
+
+This project demonstrates an end-to-end automated container deployment workflow with health verification and automatic rollback.
 
 ---
 
-**Project Status:** Application deployed and accessible on Azure Ubuntu VM. GitHub Actions image build and publishing pipeline successfully configured.
-
 **Developed by:** Mufiz Shaikh
 
-**Project:** Docker CI/CD Automation with GitHub Actions and GHCR
+**GitHub Repository:** [Mufiz2004/docker-cicd-project](https://github.com/Mufiz2004/docker-cicd-project)
+
