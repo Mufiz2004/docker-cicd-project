@@ -4,10 +4,15 @@ WORKDIR /app
 
 COPY package*.json ./
 
-RUN npm install
+RUN npm ci --omit=dev
 
-COPY . .
+COPY --chown=node:node . .
 
-EXPOSE 3000
+USER node
+
+EXPOSE 4000
 
 CMD ["npm", "start"]
+
+
+
